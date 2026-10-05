@@ -42,7 +42,7 @@ This example demonstrates how to open a WebSocket URL:
 ```python
 import trio
 from sys import stderr
-from trio_websocket import open_websocket_url
+from trio_websocket import HandshakeError, open_websocket_url
 
 
 async def main():
@@ -51,8 +51,8 @@ async def main():
             await ws.send_message('hello world!')
             message = await ws.get_message()
             print('Received message: %s' % message)
-    except OSError as ose:
-        print('Connection attempt failed: %s' % ose, file=stderr)
+    except HandshakeError as e:
+        print('Connection attempt failed: %s' % e, file=stderr)
 
 trio.run(main)
 ```
