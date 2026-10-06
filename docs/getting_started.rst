@@ -33,8 +33,10 @@ This example briefly demonstrates how to create a WebSocket client.
 .. code-block:: python
     :linenos:
 
+    import logging
+
     import trio
-    from trio_websocket import open_websocket_url
+    from trio_websocket import HandshakeError, open_websocket_url
 
 
     async def main():
@@ -43,8 +45,8 @@ This example briefly demonstrates how to create a WebSocket client.
                 await ws.send_message('hello world!')
                 message = await ws.get_message()
                 logging.info('Received message: %s', message)
-        except OSError as ose:
-            logging.error('Connection attempt failed: %s', ose)
+        except HandshakeError as e:
+            logging.error('Connection attempt failed: %s', e)
 
     trio.run(main)
 
