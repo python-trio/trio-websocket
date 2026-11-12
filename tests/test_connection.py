@@ -847,6 +847,22 @@ async def test_wrap_server_stream(nursery: trio.Nursery) -> None:
         await client.send_message('Hello from client!')
 
 
+@fail_after(1)
+async def test_client_ipv6_host_header(nursery: trio.Nursery) -> None:
+    async def handler(stream: trio.SocketStream) -> None:
+        request = await stream.receive_some()
+        assert f'\r\nhost: [::1]:{port}\r\n'.encode() in request.lower()
+        await stream.send_all(b'HTTP/1.1 400 Bad Request\r\n'
+                              b'Content-Length: 0\r\n\r\n')
+    serve_fn = partial(trio.serve_tcp, handler, 0, host='::1')
+    raw_listeners = await nursery.start(serve_fn)
+    listeners = cast("list[trio.SocketListener]", raw_listeners)
+    port = listeners[0].socket.getsockname()[1]
+    with pytest.raises(ConnectionRejected):
+        async with open_websocket('::1', port, RESOURCE, use_ssl=False):
+            pass
+
+
 @fail_after(TIMEOUT_TEST_MAX_DURATION)
 async def test_client_open_timeout(
     nursery: trio.Nursery,
