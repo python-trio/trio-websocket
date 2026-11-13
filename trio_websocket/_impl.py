@@ -367,10 +367,12 @@ async def connect_websocket(
     else:
         stream = await trio.open_ssl_over_tcp_stream(host, port,
             ssl_context=ssl_context, https_compatible=True)
-    if port in (80, 443):
-        host_header = host
+    if ':' in host:
+        host_header = f'[{host}]'
     else:
-        host_header = f'{host}:{port}'
+        host_header = host
+    if port not in (80, 443):
+        host_header = f'{host_header}:{port}'
     connection = WebSocketConnection(stream,
         WSConnection(ConnectionType.CLIENT),
         host=host_header,
