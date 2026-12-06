@@ -637,9 +637,10 @@ async def serve_websocket(
     """
     Serve a WebSocket over TCP.
 
-    This function supports the Trio nursery start protocol: ``server = await
-    nursery.start(serve_websocket, …)``. It will block until the server
-    is accepting connections and then return a :class:`WebSocketServer` object.
+    With ``server = await nursery.start(serve_websocket, …)``, ``nursery.start``
+    waits until the server is accepting connections, then returns the running
+    :class:`WebSocketServer` object. The child task continues serving until
+    cancelled. To stop it, cancel the nursery's cancel scope.
 
     Note that if ``host`` is ``None`` and ``port`` is zero, then you may get
     multiple listeners that have *different port numbers!*
@@ -670,7 +671,6 @@ async def serve_websocket(
     :param float disconnect_timeout: The number of seconds to wait for a client
         to finish the closing handshake before timing out.
     :param task_status: Part of Trio nursery start protocol.
-    :returns: This function runs until cancelled.
     """
     open_tcp_listeners: (
         partial[Coroutine[Any, Any, list[trio.SocketListener]]]
@@ -1756,14 +1756,14 @@ class WebSocketServer:
         task_status: trio.TaskStatus[WebSocketServer] = trio.TASK_STATUS_IGNORED,
     ) -> NoReturn:
         '''
-        Start serving incoming connections requests.
+        Serve incoming connection requests.
 
-        This method supports the Trio nursery start protocol: ``server = await
-        nursery.start(server.run, …)``. It will block until the server is
-        accepting connections and then return a :class:`WebSocketServer` object.
+        With ``await nursery.start(server.run)``, ``nursery.start`` waits until
+        the server is accepting connections, then returns ``server``. The
+        child task continues serving until cancelled. To stop it, cancel the
+        nursery's cancel scope.
 
         :param task_status: Part of the Trio nursery start protocol.
-        :returns: This method never returns unless cancelled.
         '''
         async with trio.open_nursery() as nursery:
             serve_listeners = partial(trio.serve_listeners,

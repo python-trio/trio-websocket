@@ -47,6 +47,31 @@ tasks belonging to it.
 
 .. autofunction:: serve_websocket
 
+Starting and stopping a server
+------------------------------
+
+Use ``nursery.start()`` when other tasks need to wait for the server to accept
+connections. It returns the running server, so you can read the port assigned
+by the OS when you bind to port ``0``. The server keeps running in a child
+task. Cancel the nursery's cancel scope to shut it down.
+
+Using the ``echo_server`` handler above, replace ``main`` with this example::
+
+    from trio_websocket import open_websocket_url
+
+    async def main():
+        async with trio.open_nursery() as nursery:
+            server = await nursery.start(serve_websocket, echo_server,
+                                         '127.0.0.1', 0, None)
+            url = f'ws://127.0.0.1:{server.port}/'
+            async with open_websocket_url(url) as client:
+                await client.send_message('hello')
+                print(await client.get_message())
+            nursery.cancel_scope.cancel()
+
+.. autoclass:: WebSocketServer
+    :members: run
+
 Custom Stream
 -------------
 
