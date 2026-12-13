@@ -562,19 +562,29 @@ async def test_open_websocket_internal_exc(
     internal_error.__context__ = TypeError()
     user_error = NameError()
     user_error_context = KeyError()
+    client_ready = trio.Event()
+    ping_received = trio.Event()
+
     async def raising_ping_event(*args: object, **kwargs: object) -> None:
+        ping_received.set()
         raise internal_error
 
     monkeypatch.setattr(WebSocketConnection, "_handle_ping_event", raising_ping_event)
     async def handler(request: WebSocketRequest) -> None:
         server_ws = await request.accept()
+        await client_ready.wait()
         await server_ws.ping(b"a")
 
     server = await nursery.start(serve_websocket, handler, HOST, 0, None)
     assert isinstance(server, WebSocketServer)
     with pytest.raises(type(user_error)) as exc_info:
         async with open_websocket(HOST, server.port, RESOURCE, use_ssl=False):
-            await trio.lowlevel.checkpoint()
+            client_ready.set()
+            # The reader failure cancels the nursery. Keep the bounded wait
+            # alive so the test can raise both exceptions.
+            with trio.fail_after(1) as scope:
+                scope.shield = True
+                await ping_received.wait()
             user_error.__context__ = user_error_context
             raise user_error
 
