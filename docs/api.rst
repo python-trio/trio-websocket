@@ -98,6 +98,13 @@ Connections
     :show-inheritance:
 
 
+Servers
+-------
+
+.. autoclass:: WebSocketServer
+    :members: port, listeners, run
+
+
 Utilities
 ---------
 
