@@ -31,6 +31,7 @@ Autobahn Test Suite <https://github.com/crossbario/autobahn-testsuite>`__.
    servers
    backpressure
    timeouts
+   errors
    api
    recipes
    contributing
