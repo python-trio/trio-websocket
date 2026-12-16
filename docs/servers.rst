@@ -47,6 +47,41 @@ tasks belonging to it.
 
 .. autofunction:: serve_websocket
 
+Starting and Stopping a Server
+------------------------------
+
+When you want to inspect the bound port (for example, when passing ``port=0``
+to let the operating system choose a free port) or shut down the server later,
+launch :func:`serve_websocket` or :meth:`WebSocketServer.run` using Trio's
+``nursery.start()`` protocol. ``nursery.start()`` blocks until the server is
+accepting connections and returns a :class:`WebSocketServer` instance, while
+the server task keeps running in the nursery.
+
+:class:`WebSocketServer` does not have a ``close()`` or ``aclose()`` method.
+To shut down the server cleanly, cancel the enclosing nursery or cancel scope:
+
+.. code-block:: python
+    :linenos:
+
+    from functools import partial
+    import trio
+    from trio_websocket import serve_websocket
+
+    async def main():
+        async with trio.open_nursery() as nursery:
+            with trio.fail_after(1):
+                server = await nursery.start(
+                    partial(serve_websocket, echo_server, '127.0.0.1', 0, None)
+                )
+            print('Listening on port', server.port)
+            await trio.sleep(5 * 60)
+            nursery.cancel_scope.cancel()
+
+    trio.run(main)
+
+Cancelling ``nursery.cancel_scope`` closes the listeners and cancels any active
+connection handlers, closing their underlying connections.
+
 Custom Stream
 -------------
 

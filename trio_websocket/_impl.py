@@ -638,8 +638,13 @@ async def serve_websocket(
     Serve a WebSocket over TCP.
 
     This function supports the Trio nursery start protocol: ``server = await
-    nursery.start(serve_websocket, …)``. It will block until the server
-    is accepting connections and then return a :class:`WebSocketServer` object.
+    nursery.start(serve_websocket, …)``. Calling ``nursery.start()`` blocks
+    until the server is accepting connections and returns a
+    :class:`WebSocketServer` object via ``task_status``, while
+    ``serve_websocket()`` continues serving in the background until cancelled.
+
+    To shut down the server, cancel the nursery or cancel scope running
+    ``serve_websocket()`` (for example, ``nursery.cancel_scope.cancel()``).
 
     Note that if ``host`` is ``None`` and ``port`` is zero, then you may get
     multiple listeners that have *different port numbers!*
@@ -1649,7 +1654,7 @@ class WebSocketServer:
 
     The server class handles incoming connections on one or more ``Listener``
     objects. For each incoming connection, it creates a ``WebSocketConnection``
-    instance and starts some background tasks,
+    instance and starts some background tasks.
     '''
 
     def __init__(
@@ -1756,11 +1761,16 @@ class WebSocketServer:
         task_status: trio.TaskStatus[WebSocketServer] = trio.TASK_STATUS_IGNORED,
     ) -> NoReturn:
         '''
-        Start serving incoming connections requests.
+        Start serving incoming connection requests.
 
         This method supports the Trio nursery start protocol: ``server = await
-        nursery.start(server.run, …)``. It will block until the server is
-        accepting connections and then return a :class:`WebSocketServer` object.
+        nursery.start(server.run)``. Calling ``nursery.start()`` blocks
+        until the server is accepting connections and returns the
+        :class:`WebSocketServer` object via ``task_status``, while ``run()``
+        continues serving in the background until cancelled.
+
+        To shut down the server, cancel the nursery or cancel scope running
+        ``run()`` (for example, ``nursery.cancel_scope.cancel()``).
 
         :param task_status: Part of the Trio nursery start protocol.
         :returns: This method never returns unless cancelled.
