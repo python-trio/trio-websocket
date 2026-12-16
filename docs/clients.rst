@@ -14,8 +14,13 @@ revisiting the :ref:`client-example`.
 .. code-block:: python
     :linenos:
 
+    import logging
     import trio
-    from trio_websocket import open_websocket_url
+    from trio_websocket import (
+        open_websocket_url,
+        ConnectionClosed,
+        HandshakeError,
+    )
 
 
     async def main():
@@ -24,8 +29,10 @@ revisiting the :ref:`client-example`.
                 await ws.send_message('hello world!')
                 message = await ws.get_message()
                 logging.info('Received message: %s', message)
-        except OSError as ose:
-            logging.error('Connection attempt failed: %s', ose)
+        except HandshakeError as err:
+            logging.error('Connection attempt failed: %s', err)
+        except ConnectionClosed as cc:
+            logging.info('Connection closed: %s', cc.reason)
 
     trio.run(main)
 

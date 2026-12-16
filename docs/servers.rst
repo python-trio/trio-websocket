@@ -42,8 +42,10 @@ host/port to bind to. The handler function receives a
 :func:`~WebSocketRequest.accept` method to finish the handshake and obtain a
 :class:`WebSocketConnection` object. When the handler function exits, the
 connection is automatically closed. If the handler function raises an
-exception, the server will silently close the connection and cancel the
-tasks belonging to it.
+unhandled exception, the server closes the connection and propagates the
+exception out of :func:`serve_websocket`, which cancels the server. Catch
+per-connection exceptions such as :exc:`ConnectionClosed` inside the handler
+to keep the server running (see :ref:`error-handling`).
 
 .. autofunction:: serve_websocket
 
