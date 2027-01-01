@@ -1361,3 +1361,39 @@ def test_copy_exceptions() -> None:
     assert rej_copy.status_code == 404
     assert rej_copy.headers == ((b"a", b"b"),)
     assert rej_copy.body == b"c"
+
+
+@pytest.mark.parametrize('close_code', [1000, 1001, 1011])
+@fail_after(DEFAULT_TEST_MAX_DURATION)
+async def test_iterate_messages(nursery: trio.Nursery, close_code: int) -> None:
+    sent = ['first', b'\x00\xff', 'last']
+    server_closed = trio.Event()
+
+    async def handler(request: WebSocketRequest) -> None:
+        connection = await request.accept()
+        for message in sent:
+            await connection.send_message(message)
+        await connection.aclose(code=close_code)
+        server_closed.set()
+
+    server = await nursery.start(
+        partial(serve_websocket, handler, HOST, 0, ssl_context=None))
+    received: list[str | bytes] = []
+
+    async with open_websocket(HOST, server.port, '/', use_ssl=False,
+            message_queue_size=len(sent)) as client:
+        await server_closed.wait()
+
+        async def receive_all() -> None:
+            async for message in client:
+                received.append(message)
+
+        if close_code == 1011:
+            with pytest.raises(ConnectionClosed) as exc_info:
+                await receive_all()
+            assert exc_info.value.reason is not None
+            assert exc_info.value.reason.code == close_code
+        else:
+            await receive_all()
+
+    assert received == sent

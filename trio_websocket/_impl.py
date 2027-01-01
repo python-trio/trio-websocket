@@ -1184,6 +1184,25 @@ class WebSocketConnection(trio.abc.AsyncResource):
             # stream is closed.
             await self._close_stream()
 
+    async def __aiter__(self) -> AsyncGenerator[str | bytes, None]:
+        '''
+        Yield incoming messages until the connection closes normally.
+
+        Close codes 1000 (normal closure) and 1001 (going away) end iteration.
+        Other closures raise ``ConnectionClosed``.
+        '''
+        while True:
+            try:
+                message = await self.get_message()
+            except ConnectionClosed as exc:
+                if exc.reason is not None and exc.reason.code in (
+                    wsframeproto.CloseReason.NORMAL_CLOSURE,
+                    wsframeproto.CloseReason.GOING_AWAY,
+                ):
+                    return
+                raise
+            yield message
+
     async def get_message(self) -> str | bytes:
         '''
         Receive the next WebSocket message.
